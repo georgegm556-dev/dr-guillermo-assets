@@ -1,0 +1,36 @@
+name: Assemble Dr. Guillermo presentation video
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'upload-parts/**'
+      - '.github/workflows/assemble-video.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reconstruct and verify original MP4
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat upload-parts/chunk-* > videos/dr-guillermo-presentacion-web-hd.mp4
+          echo "4b009fd03f0c39ace830ab1857bfcd3a09a4d36201f05a6e0e487fcac8a17ebd  videos/dr-guillermo-presentacion-web-hd.mp4" | sha256sum -c -
+          ls -lh videos/dr-guillermo-presentacion-web-hd.mp4
+      - name: Commit reconstructed video and clean up parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf upload-parts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A upload-parts videos/dr-guillermo-presentacion-web-hd.mp4
+          if ! git diff --cached --quiet; then
+            git commit -m "Add optimized presentation video for Dr. Guillermo"
+            git push origin HEAD:main
+          fi
